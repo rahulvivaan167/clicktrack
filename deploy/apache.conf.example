@@ -1,0 +1,32 @@
+# Apache virtual host for Clicktrack (mod_php or PHP-FPM).
+# Requires: a2enmod rewrite headers ssl
+# Copy to /etc/apache2/sites-available/clicktrack.conf, then:
+#   a2ensite clicktrack && systemctl reload apache2
+
+<VirtualHost *:80>
+    ServerName clicktrack.example.com
+    Redirect permanent / https://clicktrack.example.com/
+</VirtualHost>
+
+<VirtualHost *:443>
+    ServerName clicktrack.example.com
+
+    # Only the public/ directory is web-accessible.
+    DocumentRoot /srv/clicktrack/public
+
+    <Directory /srv/clicktrack/public>
+        AllowOverride All
+        Require all granted
+        Options -Indexes
+    </Directory>
+
+    # Pass the Authorization header through for the JSON API.
+    SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+
+    SSLEngine on
+    SSLCertificateFile    /etc/letsencrypt/live/clicktrack.example.com/fullchain.pem
+    SSLCertificateKeyFile /etc/letsencrypt/live/clicktrack.example.com/privkey.pem
+
+    ErrorLog  ${APACHE_LOG_DIR}/clicktrack.error.log
+    CustomLog ${APACHE_LOG_DIR}/clicktrack.access.log combined
+</VirtualHost>
