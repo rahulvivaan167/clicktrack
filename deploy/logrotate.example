@@ -1,0 +1,10 @@
+# /etc/logrotate.d/clicktrack
+/srv/clicktrack/storage/logs/*.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
