@@ -1,0 +1,5 @@
+# Use this only if you cannot run the worker as a service (shared hosting).
+# Install with `crontab -e` as the user that owns /srv/clicktrack/storage.
+#
+# Runs one worker pass every minute. Overlapping runs exit straight away.
+* * * * * /usr/bin/php /srv/clicktrack/cli/worker.php --once --quiet >> /srv/clicktrack/storage/logs/worker.log 2>&1
