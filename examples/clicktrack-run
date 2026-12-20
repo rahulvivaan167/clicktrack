@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# clicktrack-run — wrap any command so Clicktrack sees when it starts, how it
+# ends (exit code) and the last 10 KB of its output.
+#
+# Usage:
+#   clicktrack-run <ping-url> [--] command [args...]
+#
+# Example crontab line:
+#   0 2 * * * /usr/local/bin/clicktrack-run https://clicktrack.example.com/ping/abc123 -- /usr/local/bin/backup.sh
+#
+# Install:
+#   sudo install -m 755 examples/clicktrack-run /usr/local/bin/clicktrack-run
+#
+# The command's exit code is passed through, so cron still sees failures.
+# If Clicktrack is unreachable the command still runs normally.
+
+set -u
+
+if [ $# -lt 2 ]; then
+  echo "usage: clicktrack-run <ping-url> [--] command [args...]" >&2
+  exit 64
+fi
+
+URL="${1%/}"
+shift
+[ "${1:-}" = "--" ] && shift
+
+if [ $# -eq 0 ]; then
+  echo "clicktrack-run: no command given" >&2
+  exit 64
+fi
+
+ping() {
+  curl -fsS -m 10 --retry 3 -o /dev/null "$@" 2>/dev/null || echo "clicktrack-run: could not reach Clicktrack" >&2
+}
+
+LOG="$(mktemp "${TMPDIR:-/tmp}/clicktrack-run.XXXXXX")"
+trap 'rm -f "$LOG"' EXIT
+
+ping "$URL/start"
+
+# Run the command, showing its output as usual and keeping a copy.
+"$@" 2>&1 | tee "$LOG"
+CODE=${PIPESTATUS[0]}
+
+tail -c 10000 "$LOG" | ping --data-binary @- "$URL/$CODE"
+
+exit "$CODE"
